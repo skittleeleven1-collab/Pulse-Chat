@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Pulse Chat</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0b141a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0b141a;
+      color: #e9edef;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .view { display: none; flex-direction: column; height: 100dvh; width: 100%; }
+    .view.active { display: flex; }
+
+    /* Auth / Account Creation */
+    #auth-view {
+      justify-content: center;
+      padding: 28px 24px;
+      background: radial-gradient(circle at top, #132c45 0%, #0b141a 60%);
+    }
+    .auth-card {
+      background: #161f26;
+      border: 1px solid #23303a;
+      border-radius: 22px;
+      padding: 26px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .auth-logo {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      text-align: center;
+      background: linear-gradient(135deg, #0a84ff, #30d158);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .auth-sub { text-align: center; color: #8696a0; font-size: 14px; margin-bottom: 6px; }
+    .field-label { font-size: 12px; color: #8696a0; font-weight: 600; margin-bottom: -8px; }
+    .text-input {
+      background: #24313a;
+      border: 1px solid #2f404c;
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      outline: none;
+      width: 100%;
+    }
+    .text-input:focus { border-color: #0a84ff; }
+    .primary-btn {
+      background: #0a84ff;
+      color: #fff;
+      border: none;
+      padding: 13px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .primary-btn:active { opacity: 0.85; }
+    .secondary-btn {
+      background: #24313a;
+      color: #e9edef;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .danger-btn {
+      background: rgba(255,59,48,0.16);
+      color: #ff453a;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .error-msg { color: #ff453a; font-size: 13px; min-height: 16px; text-align: center; }
+
+    /* Headers */
+    header {
+      background: #161f26;
+      padding: calc(env(safe-area-inset-top) + 12px) 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #23303a;
+      flex-shrink: 0;
+    }
+    header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .icon-btn {
+      background: none;
+      border: none;
+      color: #0a84ff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 10px;
+    }
+
+    /* Scroll area */
+    .scroll-area { flex: 1; overflow-y: auto; }
+    .empty-state {
+      text-align: center;
+      padding: 56px 28px;
+      color: #8696a0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .empty-state .big-emoji { font-size: 42px; }
+    .empty-state p { font-size: 14px; line-height: 1.45; }
+
+    /* List items */
+    .list-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 16px;
+      border-bottom: 1px solid #182229;
+      cursor: pointer;
+    }
+    .list-item:active { background: #182229; }
+    .avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0a84ff, #5e5ce6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+    .item-meta { flex: 1; min-width: 0; }
+    .item-top { display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .item-name { font-weight: 600; font-size: 15px; }
+    .item-sub { font-size: 13px; color: #8696a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-time { font-size: 12px; color: #8696a0; }
+
+    /* Friends Panel */
+    .section-card {
+      background: #161f26;
+      margin: 14px 16px;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid #23303a;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .section-title { font-size: 13px; font-weight: 700; color: #8696a0; text-transform: uppercase; letter-spacing: 0.5px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+
+    /* Chat Messages */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #0b141a;
+    }
+    .bubble {
+      max-width: 78%;
+      padding: 9px 13px;
+      border-radius: 18px;
+      font-size: 15px;
+      line-height: 1.35;
+      word-wrap: break-word;
+    }
+    .bubble.them { align-self: flex-start; background: #202c33; color: #e9edef; border-bottom-left-radius: 4px; }
+    .bubble.me { align-self: flex-end; background: #0a84ff; color: #fff; border-bottom-right-radius: 4px; }
+    .bubble .time { display: block; font-size: 10px; opacity: 0.7; text-align: right; margin-top: 3px; }
+
+    .input-bar {
+      background: #161f26;
+      padding: 10px 12px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-top: 1px solid #23303a;
+      flex-shrink: 0;
+    }
+    .input-bar input {
+      flex: 1;
+      background: #24313a;
+      border: none;
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 22px;
+      font-size: 15px;
+      outline: none;
+    }
+    .send-btn {
+      background: #0a84ff;
+      color: #fff;
+      border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Bottom Tab Bar */
+    .tab-bar {
+      background: #161f26;
+      border-top: 1px solid #23303a;
+      display: flex;
+      padding: 8px 0 calc(env(safe-area-inset-bottom) + 8px);
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      color: #8696a0;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      position: relative;
+    }
+    .tab-btn.active { color: #0a84ff; }
+    .tab-btn .tab-icon { font-size: 20px; }
+    .badge {
+      position: absolute;
+      top: -2px;
+      right: 26%;
+      background: #ff3b30;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 10px;
+    }
+
+    /* Call Screen */
+    #call-view {
+      background: linear-gradient(180deg, #1b2836 0%, #0b141a 100%);
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(env(safe-area-inset-top) + 60px) 24px calc(env(safe-area-inset-bottom) + 50px);
+      text-align: center;
+    }
+    .call-avatar { width: 110px; height: 110px; font-size: 40px; margin: 0 auto 20px; }
+    .end-btn { background: #ff3b30; color: #fff; border: none; width: 68px; height: 68px; border-radius: 50%; font-size: 24px; cursor: pointer; }
+    .mute-btn { background: #2a3942; color: #fff; border: none; width: 68px; height: 68px; border-radius: 50%; font-size: 22px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <!-- ACCOUNT CREATION -->
+  <section id="auth-view" class="view">
+    <div class="auth-card">
+      <div class="auth-logo">Pulse Chat</div>
+      <p class="auth-sub">Create your real account to get started. Zero fake contacts.</p>
+
+      <div class="field-label">Display Name</div>
+      <input id="signup-name" class="text-input" type="text" placeholder="e.g. Marcus" maxlength="24" />
+
+      <div class="field-label">Username (unique @handle)</div>
+      <input id="signup-handle" class="text-input" type="text" placeholder="e.g. marcus26" maxlength="20" autocapitalize="none" />
+
+      <div class="error-msg" id="auth-error"></div>
+      <button class="primary-btn" onclick="createAccount()">Create Account</button>
+    </div>
+  </section>
+
+  <!-- CHATS TAB -->
+  <section id="chats-view" class="view">
+    <header>
+      <h1>Chats</h1>
+      <span id="header-handle" style="font-size:13px;color:#0a84ff;font-weight:600;"></span>
+    </header>
+    <div class="scroll-area" id="chat-list"></div>
+    <nav class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('chats')"><span class="tab-icon">💬</span>Chats</button>
+      <button class="tab-btn" onclick="switchTab('friends')"><span class="tab-icon">👥</span>Friends<span id="req-badge" class="badge" style="display:none;">0</span></button>
+      <button class="tab-btn" onclick="switchTab('profile')"><span class="tab-icon">👤</span>Profile</button>
+    </nav>
+  </section>
+
+  <!-- FRIENDS & REQUESTS TAB -->
+  <section id="friends-view" class="view">
+    <header>
+      <h1>Friends & Requests</h1>
+    </header>
+    <div class="scroll-area">
+      <div class="section-card">
+        <div class="section-title">Add a Friend by @username</div>
+        <div class="row">
+          <input id="add-handle" class="text-input" type="text" placeholder="@username" autocapitalize="none" />
+          <button class="primary-btn" style="padding:12px 16px;" onclick="sendFriendRequest()">Add</button>
+        </div>
+        <div id="friend-msg" style="font-size:13px;color:#30d158;min-height:16px;"></div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">Friend Requests</div>
+        <div id="requests-list"></div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">Your Friends</div>
+        <div id="friends-list"></div>
+      </div>
+    </div>
+    <nav class="tab-bar">
+      <button class="tab-btn" onclick="switchTab('chats')"><span class="tab-icon">💬</span>Chats</button>
+      <button class="tab-btn active" onclick="switchTab('friends')"><span class="tab-icon">👥</span>Friends</button>
+      <button class="tab-btn" onclick="switchTab('profile')"><span class="tab-icon">👤</span>Profile</button>
+    </nav>
+  </section>
+
+  <!-- PROFILE TAB -->
+  <section id="profile-view" class="view">
+    <header>
+      <h1>Profile</h1>
+    </header>
+    <div class="scroll-area" style="padding:24px 16px;">
+      <div class="section-card" style="align-items:center;text-align:center;padding:24px 16px;">
+        <div id="profile-avatar" class="avatar" style="width:76px;height:76px;font-size:28px;"></div>
+        <div id="profile-name" style="font-size:20px;font-weight:700;margin-top:6px;"></div>
+        <div id="profile-handle" style="font-size:14px;color:#0a84ff;font-weight:600;"></div>
+        <p style="font-size:12px;color:#8696a0;margin-top:8px;">
+          Stored locally on this device. Next milestone: connect Firebase so friends on other phones can add you live.
+        </p>
+        <button class="danger-btn" style="margin-top:12px;" onclick="resetAccount()">Sign Out & Delete Local Data</button>
+      </div>
+    </div>
+    <nav class="tab-bar">
+      <button class="tab-btn" onclick="switchTab('chats')"><span class="tab-icon">💬</span>Chats</button>
+      <button class="tab-btn" onclick="switchTab('friends')"><span class="tab-icon">👥</span>Friends</button>
+      <button class="tab-btn active" onclick="switchTab('profile')"><span class="tab-icon">👤</span>Profile</button>
+    </nav>
+  </section>
+
+  <!-- ACTIVE CHAT VIEW -->
+  <section id="chat-view" class="view">
+    <header>
+      <div class="header-left">
+        <button class="icon-btn" onclick="switchTab('chats')">‹ Back</button>
+        <div id="active-avatar" class="avatar" style="width:36px;height:36px;font-size:14px;"></div>
+        <div>
+          <div id="active-name" style="font-weight:600;font-size:15px;"></div>
+          <div id="active-handle" style="font-size:11px;color:#30d158;"></div>
+        </div>
+      </div>
+      <button class="icon-btn" onclick="startCall()" title="Voice Call">📞</button>
+    </header>
+    <div class="messages" id="messages"></div>
+    <form class="input-bar" onsubmit="sendMessage(event)">
+      <input id="msg-input" type="text" placeholder="Message..." autocomplete="off" />
+      <button class="send-btn" type="submit">↑</button>
+    </form>
+  </section>
+
+  <!-- CALL OVERLAY -->
+  <section id="call-view" class="view">
+    <div>
+      <div id="call-avatar" class="avatar call-avatar"></div>
+      <h2 id="call-name" style="font-size:28px;"></h2>
+      <div style="color:#8696a0;margin-top:8px;">Voice Call Preview</div>
+    </div>
+    <div style="display:flex;gap:28px;">
+      <button class="mute-btn" id="mute-btn" onclick="toggleMute()">🔇</button>
+      <button class="end-btn" onclick="showView('chat-view')">✕</button>
+    </div>
+  </section>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+
+    const STORAGE_KEY = "pulse_chat_state_v2";
+    let state = loadState();
+    let activeFriendHandle = null;
+    let isMuted = false;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return { user: null, friends: [], requests: [], messages: {} };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function initials(name) {
+      return (name || "?").trim().slice(0, 2).toUpperCase();
+    }
+
+    function nowTime() {
+      return new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    }
+
+    function showView(id) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    function createAccount() {
+      const name = document.getElementById("signup-name").value.trim();
+      let handle = document.getElementById("signup-handle").value.trim().toLowerCase().replace(/^@/, "");
+      const err = document.getElementById("auth-error");
+
+      if (name.length < 2) { err.textContent = "Enter a display name (at least 2 letters)."; return; }
+      if (!/^[a-z0-9_]{3,20}$/.test(handle)) {
+        err.textContent = "Username must be 3–20 letters, numbers, or underscores.";
+        return;
+      }
+
+      err.textContent = "";
+      state.user = { name, handle };
+      saveState();
+      initApp();
+    }
+
+    function resetAccount() {
+      if (!confirm("Delete your local account, friends, and messages on this device?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state = { user: null, friends: [], requests: [], messages: {} };
+      showView("auth-view");
+    }
+
+    function initApp() {
+      if (!state.user) {
+        showView("auth-view");
+        return;
+      }
+      document.getElementById("header-handle").textContent = "@" + state.user.handle;
+      document.getElementById("profile-avatar").textContent = initials(state.user.name);
+      document.getElementById("profile-name").textContent = state.user.name;
+      document.getElementById("profile-handle").textContent = "@" + state.user.handle;
+      switchTab("chats");
+    }
+
+    function switchTab(tab) {
+      renderAll();
+      if (tab === "chats") showView("chats-view");
+      if (tab === "friends") showView("friends-view");
+      if (tab === "profile") showView("profile-view");
+    }
+
+    function sendFriendRequest() {
+      const input = document.getElementById("add-handle");
+      const msg = document.getElementById("friend-msg");
+      const handle = input.value.trim().toLowerCase().replace(/^@/, "");
+
+      if (!/^[a-z0-9_]{3,20}$/.test(handle)) {
+        msg.style.color = "#ff453a";
+        msg.textContent = "Enter a valid @username (3–20 chars).";
+        return;
+      }
+      if (handle === state.user.handle) {
+        msg.style.color = "#ff453a";
+        msg.textContent = "You can't add yourself.";
+        return;
+      }
+      if (state.friends.some(f => f.handle === handle)) {
+        msg.style.color = "#ff9f0a";
+        msg.textContent = "@" + handle + " is already your friend.";
+        return;
+      }
+      if (state.requests.some(r => r.handle === handle)) {
+        msg.style.color = "#ff9f0a";
+        msg.textContent = "Request already pending for @" + handle + ".";
+        return;
+      }
+
+      state.requests.push({ handle, name: handle, status: "pending" });
+      saveState();
+      input.value = "";
+      msg.style.color = "#30d158";
+      msg.textContent = "Friend request sent to @" + handle + "!";
+      renderAll();
+    }
+
+    function acceptRequest(handle) {
+      state.requests = state.requests.filter(r => r.handle !== handle);
+      if (!state.friends.some(f => f.handle === handle)) {
+        state.friends.push({ handle, name: handle });
+        state.messages[handle] = state.messages[handle] || [];
+      }
+      saveState();
+      renderAll();
+    }
+
+    function declineRequest(handle) {
+      state.requests = state.requests.filter(r => r.handle !== handle);
+      saveState();
+      renderAll();
+    }
+
+    function removeFriend(handle) {
+      state.friends = state.friends.filter(f => f.handle !== handle);
+      delete state.messages[handle];
+      saveState();
+      renderAll();
+    }
+
+    function openChat(handle) {
+      const friend = state.friends.find(f => f.handle === handle);
+      if (!friend) return;
+      activeFriendHandle = handle;
+      document.getElementById("active-name").textContent = friend.name;
+      document.getElementById("active-handle").textContent = "@" + friend.handle;
+      document.getElementById("active-avatar").textContent = initials(friend.name);
+      renderMessages();
+      showView("chat-view");
+    }
+
+    function renderMessages() {
+      const box = document.getElementById("messages");
+      box.innerHTML = "";
+      const list = state.messages[activeFriendHandle] || [];
+      if (list.length === 0) {
+        box.innerHTML = `<div class="empty-state"><div class="big-emoji">👋</div><p>Say hi to @${activeFriendHandle}!</p></div>`;
+        return;
+      }
+      list.forEach(m => {
+        const div = document.createElement("div");
+        div.className = `bubble ${m.from}`;
+        div.textContent = m.text;
+        const t = document.createElement("span");
+        t.className = "time";
+        t.textContent = m.time;
+        div.appendChild(t);
+        box.appendChild(div);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById("msg-input");
+      const text = input.value.trim();
+      if (!text || !activeFriendHandle) return;
+      if (!state.messages[activeFriendHandle]) state.messages[activeFriendHandle] = [];
+      state.messages[activeFriendHandle].push({ from: "me", text, time: nowTime() });
+      saveState();
+      input.value = "";
+      renderMessages();
+    }
+
+    function startCall() {
+      if (!activeFriendHandle) return;
+      document.getElementById("call-name").textContent = "@" + activeFriendHandle;
+      document.getElementById("call-avatar").textContent = initials(activeFriendHandle);
+      showView("call-view");
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      document.getElementById("mute-btn").style.background = isMuted ? "#0a84ff" : "#2a3942";
+    }
+
+    function renderAll() {
+      // Badge
+      const badge = document.getElementById("req-badge");
+      if (state.requests.length > 0) {
+        badge.style.display = "inline-block";
+        badge.textContent = state.requests.length;
+      } else {
+        badge.style.display = "none";
+      }
+
+      // Chat list
+      const chatList = document.getElementById("chat-list");
+      chatList.innerHTML = "";
+      if (state.friends.length === 0) {
+        chatList.innerHTML = `
+          <div class="empty-state">
+            <div class="big-emoji">💬</div>
+            <p>No chats yet. Zero fake accounts here.<br/>Add a friend by @username to start messaging!</p>
+            <button class="primary-btn" onclick="switchTab('friends')">Add a Friend</button>
+          </div>`;
+      } else {
+        state.friends.forEach(f => {
+          const msgs = state.messages[f.handle] || [];
+          const last = msgs[msgs.length - 1];
+          const el = document.createElement("div");
+          el.className = "list-item";
+          el.onclick = () => openChat(f.handle);
+          el.innerHTML = `
+            <div class="avatar">${initials(f.name)}</div>
+            <div class="item-meta">
+              <div class="item-top">
+                <span class="item-name">@${f.handle}</span>
+                <span class="item-time">${last ? last.time : ""}</span>
+              </div>
+              <div class="item-sub">${last ? last.text : "Tap to start chatting"}</div>
+            </div>`;
+          chatList.appendChild(el);
+        });
+      }
+
+      // Requests list
+      const reqList = document.getElementById("requests-list");
+      reqList.innerHTML = "";
+      if (state.requests.length === 0) {
+        reqList.innerHTML = `<div style="font-size:13px;color:#8696a0;">No pending friend requests.</div>`;
+      } else {
+        state.requests.forEach(r => {
+          const row = document.createElement("div");
+          row.className = "row";
+          row.style.justifyContent = "space-between";
+          row.style.padding = "6px 0";
+          row.innerHTML = `
+            <span style="font-weight:600;font-size:14px;">@${r.handle}</span>
+            <div class="row">
+              <button class="secondary-btn" style="background:#30d158;color:#000;" onclick="acceptRequest('${r.handle}')">Accept</button>
+              <button class="danger-btn" onclick="declineRequest('${r.handle}')">Decline</button>
+            </div>`;
+          reqList.appendChild(row);
+        });
+      }
+
+      // Friends list
+      const fList = document.getElementById("friends-list");
+      fList.innerHTML = "";
+      if (state.friends.length === 0) {
+        fList.innerHTML = `<div style="font-size:13px;color:#8696a0;">No friends added yet.</div>`;
+      } else {
+        state.friends.forEach(f => {
+          const row = document.createElement("div");
+          row.className = "row";
+          row.style.justifyContent = "space-between";
+          row.style.padding = "6px 0";
+          row.innerHTML = `
+            <span style="font-weight:600;font-size:14px;">@${f.handle}</span>
+            <div class="row">
+              <button class="secondary-btn" onclick="openChat('${f.handle}')">Chat</button>
+              <button class="danger-btn" onclick="removeFriend('${f.handle}')">Remove</button>
+            </div>`;
+          fList.appendChild(row);
+        });
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
